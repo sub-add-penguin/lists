@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17191C">
+<title>リスト</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#17191C;color:#E8EAED;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+input,select{color-scheme:dark}
+button{cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.head{padding:16px 20px 10px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
+h1 small{font-size:14px;font-weight:500;color:#9AA0A6}
+.dot{width:10px;height:10px;border-radius:50%}
+.icon-btn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#23272C;color:#C4C8CD;display:flex;align-items:center;justify-content:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#23272C;border-radius:12px}
+.seg button{height:38px;border:0;border-radius:9px;font-size:14px;font-weight:500;background:transparent;color:#9AA0A6}
+.seg button.on{background:#3A4048;color:#fff}
+.content{flex:1;overflow-y:auto;touch-action:pan-y;padding:4px 16px 120px;display:flex;flex-direction:column;gap:16px}
+.group h2{margin:0 0 6px;padding:0 4px;font-size:13px;font-weight:700;color:#9AA0A6}
+.group h2 span{font-weight:400;margin-left:6px}
+.card{background:#212429;border-radius:14px;overflow:hidden}
+.card.dim{background:#1D2024}
+.item{display:flex;align-items:center;gap:4px;min-height:56px;padding:4px 12px 4px 4px;border-bottom:1px solid #2C3036}
+.item:last-child{border-bottom:0}
+.chk{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0}
+.box{width:22px;height:22px;border-radius:6px;border:2px solid #6B727B;display:flex;align-items:center;justify-content:center}
+.body{flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 0;display:flex;flex-direction:column;gap:3px}
+.name{font-size:16px;word-break:break-word}
+.done .name{color:#8A9099;text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#9AA0A6}
+.due{font-weight:500}
+.due.over{color:#FF8A80}.due.soon{color:#F2B05E}
+.rep{color:#B4B9BF;display:inline-flex;align-items:center;gap:3px}
+.chip{color:#B4B9BF;border:1px solid #3A4048;border-radius:999px;padding:0 8px;line-height:20px}
+.done-toggle{align-self:flex-start;min-height:44px;padding:0 4px;background:none;border:0;color:#9AA0A6;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.done-toggle svg{transition:transform .15s}
+.done-toggle.open svg{transform:rotate(90deg)}
+.empty{margin:40px 0 0;text-align:center;color:#9AA0A6;font-size:14px;line-height:1.7}
+.fab{position:absolute;right:20px;bottom:calc(88px + env(safe-area-inset-bottom));width:60px;height:60px;border:0;border-radius:18px;color:#17191C;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+nav{position:absolute;left:0;right:0;bottom:0;height:calc(68px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#1E2125;border-top:1px solid #2C3036;display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{position:relative;border:0;background:none;font-size:14px;color:#9AA0A6;font-weight:500}
+nav button.on{font-weight:700}
+nav .bar{position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(164px + env(safe-area-inset-bottom));padding:12px 16px;border-radius:12px;background:#E8EAED;color:#17191C;font-size:14px;font-weight:500;box-shadow:0 6px 18px rgba(0,0,0,.45);z-index:10}
+#toast[hidden]{display:none}
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:#23272C;border-radius:20px 20px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:94%;overflow-y:auto}
+.sheet h2{margin:0;font-size:18px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B4B9BF}
+.f input,.f select,.newcat input{width:100%;height:48px;padding:0 12px;border:1px solid #3A4048;border-radius:12px;background:#17191C;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{height:44px;border-radius:10px;font-size:14px;font-weight:700;background:#17191C;color:#C4C8CD;border:1px solid #3A4048}
+.hint{margin:0;font-size:13px;color:#B4B9BF}
+.warn{margin:0;font-size:13px;color:#FF8A80}
+.actions{display:flex;gap:10px;margin-top:4px}
+.btn-del{height:50px;padding:0 18px;border:1px solid #5A3A3A;border-radius:12px;background:none;color:#FF8A80;font-size:15px}
+.btn-main{flex:1;height:50px;border:0;border-radius:12px;color:#17191C;font-size:16px;font-weight:700}
+.catrow{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 12px;border-bottom:1px solid #2C3036}
+.catrow:last-child{border-bottom:0}
+.catrow input{flex:1;min-width:0;height:44px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:#1A1C20;font-size:16px}
+.catrow input:focus{border-color:#3A4048;outline:none}
+.catrow button{flex:none;width:44px;height:44px;border:0;background:none;color:#C4C8CD;display:flex;align-items:center;justify-content:center}
+.catrow .del{color:#FF8A80}
+.newcat{display:flex;gap:8px}
+.newcat button{flex:none;height:48px;padding:0 18px;border:0;border-radius:12px;font-weight:700;color:#17191C}
+.center{margin:auto;text-align:center;color:#9AA0A6;padding:24px;line-height:1.8}
+.setup{padding:28px 20px 40px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.setup h1{font-size:22px}
+.setup p{margin:0;font-size:14px;color:#B4B9BF;line-height:1.7}
+.setup .btn-main{flex:none}
+.link{align-self:center;min-height:44px;padding:0 12px;background:none;border:0;color:#9AA0A6;font-size:14px;text-decoration:underline}
+.center button{margin-top:12px;height:44px;padding:0 20px;border:0;border-radius:12px;background:#3A4048;color:#fff}
+</style>
+</head>
+<body>
+<div id="app"><p class="center">読み込み中…</p></div>
+<div id="toast" role="status" hidden></div>
+<script>
+/* リスト管理アプリ v2.0（画面側：GitHub Pages 版） */
+const LISTS = [
+  { key: 'want', label: 'やりたいこと', color: '#F2B05E' },
+  { key: 'todo', label: 'やること', color: '#6EA8FE' },
+  { key: 'shop', label: '買い物', color: '#5CC9A0' }
+];
+const W = ['日', '月', '火', '水', '木', '金', '土'];
+const S = { tab: 'todo', screen: 'list', view: { todo: 'cat', want: 'cat' }, showDone: {}, sheet: null, newCat: '',
+  items: [], cats: { want: [], todo: [], shop: [] }, status: 'loading', setupMsg: '' };
+const app = document.getElementById('app');
+
+const IC = {
+  sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  plus: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#17191C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  up: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  trash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  rep: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
+  chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+};
+
+/* ---------- 共通 ---------- */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cur = () => LISTS.find((l) => l.key === S.tab);
+const listOf = (k) => LISTS.find((l) => l.key === k);
+const parseD = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd); };
+const fmtD = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const catOf = (it) => (S.cats[it.list] || []).includes(it.cat) ? it.cat : '未分類';
+const dueKey = (i) => i.due || '9999-99-99';
+const byDue = (a, b) => dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0;
+const opt = (v, label, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(label) + '</option>';
+
+function shortDate(dt) {
+  const base = (dt.getMonth() + 1) + '/' + dt.getDate() + '(' + W[dt.getDay()] + ')';
+  return dt.getFullYear() === today().getFullYear() ? base : dt.getFullYear() + '/' + base;
+}
+function dueInfo(d) {
+  if (!d) return null;
+  const dt = parseD(d);
+  const diff = Math.round((dt - today()) / 864e5);
+  let label = shortDate(dt), cls = '';
+  if (diff < 0) { label += ' 期限切れ'; cls = 'over'; }
+  else if (diff === 0) { label += ' 今日'; cls = 'soon'; }
+  else if (diff === 1) { label += ' 明日'; cls = 'soon'; }
+  return { label, cls };
+}
+function nextDue(due, r) {
+  const dt = parseD(due);
+  if (r.type === 'week') {
+    const days = (r.days && r.days.length ? r.days : [dt.getDay()]).slice().sort((a, b) => a - b);
+    const wd = dt.getDay();
+    const later = days.find((x) => x > wd);
+    if (later != null) dt.setDate(dt.getDate() + later - wd);
+    else dt.setDate(dt.getDate() - wd + 7 * (r.every || 1) + days[0]);
+    return fmtD(dt);
+  }
+  const add = r.type === 'year' ? 12 : (r.every || 1);
+  const want = r.type === 'month' ? r.day : dt.getDate();
+  const t = new Date(dt.getFullYear(), dt.getMonth() + add, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  t.setDate(want === 'end' ? last : Math.min(Number(want) || 1, last));
+  return fmtD(t);
+}
+function repeatLabel(r, due) {
+  if (r.type === 'week') return (r.every > 1 ? r.every + '週ごと ' : '毎週 ') + (r.days || []).slice().sort((a, b) => a - b).map((d) => W[d]).join('・');
+  if (r.type === 'month') return (r.every > 1 ? r.every + 'か月ごと ' : '毎月 ') + (r.day === 'end' ? '月末' : r.day + '日');
+  if (!due) return '毎年';
+  const dt = parseD(due);
+  return '毎年 ' + (dt.getMonth() + 1) + '/' + dt.getDate();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+/* ---------- 接続設定（スマホ内に保存。コードには書かない） ---------- */
+const CFG_KEY = 'listsApp.config';
+function getCfg() { try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { return null; } }
+function setCfg(c) { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
+
+/* ---------- サーバーとのやりとり ---------- */
+async function call(action, ...args) {
+  const cfg = getCfg();
+  if (!cfg) { const e = new Error('noconfig'); e.code = 'noconfig'; throw e; }
+  const r = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: cfg.key, action: action, args: args }),
+    redirect: 'follow'
+  });
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.error); e.code = j.error; throw e; }
+  return j.data;
+}
+/* 保存は順番どおりに1つずつ送る */
+let queue = Promise.resolve();
+function persist(fn) {
+  const p = queue.then(fn);
+  queue = p.catch(() => {});
+  p.catch((e) => {
+    console.error(e);
+    if (e.code === 'unauthorized' || e.code === 'noconfig') { toSetup('合言葉が正しくないか、接続設定がありません。設定し直してください。'); return; }
+    showToast('保存に失敗しました。最新の状態を読み込み直します');
+    load();
+  });
+}
+let lastLoad = 0;
+function load() {
+  if (!getCfg()) { toSetup(''); return; }
+  call('getAll').then((d) => {
+    S.items = d.items; S.cats = d.cats; S.status = 'ready'; lastLoad = Date.now(); render();
+  }).catch((e) => {
+    console.error(e);
+    if (e.code === 'unauthorized') { toSetup('合言葉が正しくありません。確認して入力し直してください。'); return; }
+    S.status = 'error'; render();
+  });
+}
+function toSetup(msg) { S.status = 'setup'; S.setupMsg = msg; S.sheet = null; render(); }
+
+function setupHTML() {
+  const cfg = getCfg() || { url: '', key: '' };
+  return '<div class="setup"><h1>接続設定</h1>' +
+    '<p>データの保存先（Apps Script のウェブアプリURL）と合言葉を入力してください。この情報はこのスマホの中にだけ保存されます。</p>' +
+    (S.setupMsg ? '<p class="warn">' + esc(S.setupMsg) + '</p>' : '') +
+    '<label class="f">保存先のURL<input type="url" id="cfgUrl" value="' + esc(cfg.url) + '" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+    '<label class="f">合言葉<input type="text" id="cfgKey" value="' + esc(cfg.key) + '" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+    '<button class="btn-main" data-act="setupSave" style="background:#6EA8FE">保存して接続</button>' +
+    (getCfg() ? '<button class="link" data-act="setupCancel">戻る</button>' : '') +
+    '</div>';
+}
+function saveSetup() {
+  const url = (document.getElementById('cfgUrl').value || '').trim();
+  const key = (document.getElementById('cfgKey').value || '').trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)) { S.setupMsg = 'URLの形が正しくありません（https://script.google.com/macros/s/…/exec の形）'; render(); return; }
+  if (!key) { S.setupMsg = '合言葉を入力してください'; render(); return; }
+  if (!setCfg({ url: url, key: key })) { S.setupMsg = 'このブラウザに保存できませんでした'; render(); return; }
+  S.status = 'loading'; S.setupMsg = ''; render(); load();
+}
+
+/* ---------- 描画 ---------- */
+function itemHTML(it, showCat) {
+  const c = listOf(it.list).color;
+  const d = it.done ? null : dueInfo(it.due);
+  const meta = [];
+  if (d) meta.push('<span class="due ' + d.cls + '">' + esc(d.label) + '</span>');
+  else if (showCat) meta.push('<span>期限なし</span>');
+  if (it.repeat && !it.done) meta.push('<span class="rep">' + IC.rep + esc(repeatLabel(it.repeat, it.due)) + '</span>');
+  if (showCat) meta.push('<span class="chip">' + esc(catOf(it)) + '</span>');
+  const box = it.done ? '<span class="box" style="background:' + c + ';border-color:' + c + '">' + IC.check + '</span>' : '<span class="box"></span>';
+  return '<div class="item' + (it.done ? ' done' : '') + '">' +
+    '<button class="chk" data-act="toggle" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + (it.done ? 'を未完了に戻す' : 'を完了にする') + '">' + box + '</button>' +
+    '<button class="body" data-act="open" data-id="' + esc(it.id) + '"><span class="name">' + esc(it.name) + '</span>' +
+    (meta.length ? '<span class="meta">' + meta.join('') + '</span>' : '') + '</button></div>';
+}
+
+function listHTML() {
+  const L = cur();
+  const cats = S.cats[S.tab];
+  const mine = S.items.filter((i) => i.list === S.tab);
+  const open = mine.filter((i) => !i.done);
+  const done = mine.filter((i) => i.done);
+  const hasToggle = S.tab !== 'shop';
+  const view = hasToggle ? S.view[S.tab] : 'cat';
+  let h = '<div class="head"><div class="row"><h1><span class="dot" style="background:' + L.color + '"></span>' + L.label + '</h1>' +
+    '<button class="icon-btn" data-act="cats" aria-label="カテゴリを管理">' + IC.sliders + '</button></div>';
+  if (hasToggle) {
+    h += '<div class="seg" role="group" aria-label="表示の切替">' +
+      '<button data-act="view" data-v="cat" class="' + (view === 'cat' ? 'on' : '') + '">カテゴリ別</button>' +
+      '<button data-act="view" data-v="due" class="' + (view === 'due' ? 'on' : '') + '">期限順（カテゴリ横断）</button></div>';
+  }
+  h += '</div><div class="content">';
+  if (!open.length) {
+    h += '<p class="empty">未完了の項目はありません。<br>右下の＋から追加できます</p>';
+  } else if (view === 'cat') {
+    cats.concat(['未分類']).forEach((c) => {
+      const its = open.filter((i) => catOf(i) === c).sort(byDue);
+      if (!its.length) return;
+      h += '<section class="group"><h2>' + esc(c) + '<span>' + its.length + '件</span></h2><div class="card">' +
+        its.map((i) => itemHTML(i, false)).join('') + '</div></section>';
+    });
+  } else {
+    h += '<div class="card">' + open.slice().sort(byDue).map((i) => itemHTML(i, true)).join('') + '</div>';
+  }
+  if (done.length) {
+    const sd = !!S.showDone[S.tab];
+    h += '<section style="display:flex;flex-direction:column;gap:6px"><button class="done-toggle' + (sd ? ' open' : '') + '" data-act="doneToggle" aria-expanded="' + sd + '">' +
+      IC.chev + '完了済み ' + done.length + '件</button>';
+    if (sd) h += '<div class="card dim">' + done.map((i) => itemHTML(i, false)).join('') + '</div>';
+    h += '</section>';
+  }
+  h += '</div><button class="fab" data-act="add" aria-label="項目を追加" style="background:' + L.color + '">' + IC.plus + '</button>';
+  return h;
+}
+
+function catsHTML() {
+  const L = cur();
+  const cats = S.cats[S.tab];
+  let h = '<div class="head"><div class="row" style="justify-content:flex-start"><button class="icon-btn" data-act="back" aria-label="一覧に戻る">' + IC.back + '</button>' +
+    '<h1 style="font-size:20px">カテゴリの管理<small>（' + L.label + '）</small></h1></div></div>' +
+    '<div class="content" style="padding-bottom:100px">' +
+    '<p class="hint">名前は直接書き換えられます。↑↓で一覧に出る順番を変えます。</p>';
+  if (cats.length) {
+    h += '<div class="card">' + cats.map((c, i) =>
+      '<div class="catrow"><input type="text" value="' + esc(c) + '" data-rename="' + i + '" aria-label="カテゴリ名">' +
+      '<button data-act="catUp" data-i="' + i + '" aria-label="上へ"' + (i === 0 ? ' disabled' : '') + '>' + IC.up + '</button>' +
+      '<button data-act="catDown" data-i="' + i + '" aria-label="下へ"' + (i === cats.length - 1 ? ' disabled' : '') + '>' + IC.down + '</button>' +
+      '<button class="del" data-act="catDel" data-i="' + i + '" aria-label="削除">' + IC.trash + '</button></div>').join('') + '</div>';
+  }
+  h += '<p class="hint">削除したカテゴリの項目は「未分類」に移ります。</p>' +
+    '<div class="newcat"><input type="text" data-f2="newcat" value="' + esc(S.newCat) + '" placeholder="新しいカテゴリ名" aria-label="新しいカテゴリ名">' +
+    '<button data-act="addCat" style="background:' + L.color + '">追加</button></div>' +
+    '<button class="link" data-act="openSetup">接続設定（保存先・合言葉）</button></div>';
+  return h;
+}
+
+function sheetValid(sh) {
+  if (!sh.name.trim()) return false;
+  if (sh.list === 'todo' && sh.rtype !== 'none') {
+    if (!sh.due) return false;
+    if (sh.rtype === 'week' && !sh.days.length) return false;
+  }
+  return true;
+}
+
+function sheetHTML() {
+  const sh = S.sheet;
+  const c = cur().color;
+  const isEdit = !!sh.id;
+  let h = '<div class="overlay"><div class="sheet" role="dialog" aria-label="' + (isEdit ? '項目を編集' : '項目を追加') + '">' +
+    '<div class="row"><h2>' + (isEdit ? '項目を編集' : '項目を追加') + '</h2><button class="icon-btn" style="background:none;margin-right:-10px" data-act="close" aria-label="閉じる">' + IC.close + '</button></div>' +
+    '<label class="f">名前<input type="text" data-f="name" value="' + esc(sh.name) + '" placeholder="例：牛乳を買う" enterkeyhint="done"></label>' +
+    '<div class="grid2"><label class="f">期限（任意）<input type="date" data-f="due" value="' + esc(sh.due) + '"></label>' +
+    '<label class="f">カテゴリ<select data-f="cat">' + opt('', '未分類', sh.cat) + S.cats[sh.list].map((x) => opt(x, x, sh.cat)).join('') + '</select></label></div>' +
+    '<label class="f">リスト（変えると別のリストへ移動）<select data-f="list">' + LISTS.map((l) => opt(l.key, l.label, sh.list)).join('') + '</select></label>';
+  if (sh.list === 'todo') {
+    h += '<div style="display:flex;flex-direction:column;gap:10px"><div class="grid2">' +
+      '<label class="f">繰り返し<select data-f="rtype">' + opt('none', 'なし', sh.rtype) + opt('week', '毎週', sh.rtype) + opt('month', '毎月', sh.rtype) + opt('year', '毎年', sh.rtype) + '</select></label>';
+    if (sh.rtype === 'week') h += '<label class="f">間隔<select data-f="every">' + [1, 2, 3, 4].map((n) => opt(n, n === 1 ? '毎週' : n + '週ごと', sh.every)).join('') + '</select></label>';
+    if (sh.rtype === 'month') h += '<label class="f">間隔<select data-f="every">' + [1, 2, 3, 6].map((n) => opt(n, n === 1 ? '毎月' : n + 'か月ごと', sh.every)).join('') + '</select></label>';
+    h += '</div>';
+    if (sh.rtype === 'month') {
+      h += '<label class="f">日付<select data-f="mday">' + Array.from({ length: 31 }, (_, i) => opt(i + 1, (i + 1) + '日', sh.mday)).join('') + opt('end', '月末', sh.mday) + '</select></label>';
+    }
+    if (sh.rtype === 'week') {
+      h += '<div class="days" role="group" aria-label="曜日">' + W.map((l, d) => {
+        const on = sh.days.includes(d);
+        return '<button data-act="day" data-d="' + d + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + c + ';color:#17191C;border-color:' + c + '"' : '') + '>' + l + '</button>';
+      }).join('') + '</div>';
+    }
+    if (sh.rtype === 'year') {
+      h += '<p class="hint">' + (sh.due ? '毎年 ' + Number(sh.due.slice(5, 7)) + '/' + Number(sh.due.slice(8, 10)) + ' に繰り返します（期限の月日）' : '期限に入れた月日で、毎年繰り返します') + '</p>';
+    }
+    if (sh.rtype !== 'none' && !sh.due) h += '<p class="warn">繰り返しには期限の入力が必要です（初回の期限）</p>';
+    h += '</div>';
+  }
+  h += '<div class="actions">' + (isEdit ? '<button class="btn-del" data-act="del">削除</button>' : '') +
+    '<button class="btn-main" id="saveBtn" data-act="save" style="background:' + c + '"' + (sheetValid(sh) ? '' : ' disabled') + '>保存</button></div></div></div>';
+  return h;
+}
+
+function render() {
+  const prev = app.querySelector('.content');
+  const top = prev ? prev.scrollTop : 0;
+  const key = S.tab + S.screen + (S.view[S.tab] || '');
+  if (S.status === 'setup') { app.innerHTML = setupHTML(); return; }
+  if (S.status === 'loading') { app.innerHTML = '<p class="center">読み込み中…</p>'; return; }
+  if (S.status === 'error') {
+    app.innerHTML = '<div class="center">データを読み込めませんでした。<br>通信状態を確認して、もう一度お試しください。<br><button data-act="retry">再読み込み</button><br><button class="link" data-act="openSetup">接続設定を確認する</button></div>';
+    return;
+  }
+  let h = S.screen === 'cats' ? catsHTML() : listHTML();
+  h += '<nav aria-label="リストの切替">' + LISTS.map((l) => {
+    const on = l.key === S.tab;
+    return '<button data-act="tab" data-k="' + l.key + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page" style="color:' + l.color + '"' : '') + '>' +
+      '<span class="bar" style="background:' + (on ? l.color : 'transparent') + '"></span>' + l.label + '</button>';
+  }).join('') + '</nav>';
+  if (S.sheet) h += sheetHTML();
+  app.innerHTML = h;
+  const c = app.querySelector('.content');
+  if (c && key === render.lastKey) c.scrollTop = top;
+  render.lastKey = key;
+}
+
+/* ---------- 操作 ---------- */
+function toggleItem(id) {
+  const it = S.items.find((i) => i.id === id);
+  if (!it) return;
+  if (it.repeat && !it.done && it.due && it.list === 'todo') {
+    it.due = nextDue(it.due, it.repeat);
+    render();
+    showToast('「' + it.name + '」を次回 ' + shortDate(parseD(it.due)) + ' に更新しました');
+  } else {
+    it.done = !it.done;
+    render();
+  }
+  persist(() => call('upsertItems', [it]));
+}
+
+function openEdit(id) {
+  const it = S.items.find((i) => i.id === id);
+  if (!it) return;
+  const r = it.repeat;
+  S.sheet = { id: it.id, name: it.name, due: it.due || '', cat: (S.cats[it.list] || []).includes(it.cat) ? it.cat : '', list: it.list,
+    rtype: r ? r.type : 'none', every: r && r.every ? String(r.every) : '1', days: r && r.days ? r.days.slice() : [], mday: r && r.day != null ? String(r.day) : '' };
+  render();
+}
+
+function setSheet(k, v) {
+  const sh = S.sheet;
+  sh[k] = v;
+  if (k === 'list' && !S.cats[v].includes(sh.cat)) sh.cat = '';
+  if (k === 'list' && v !== 'todo') sh.rtype = 'none';
+  if (k === 'rtype') {
+    sh.every = '1';
+    const dt = sh.due ? parseD(sh.due) : null;
+    if (v === 'week' && !sh.days.length && dt) sh.days = [dt.getDay()];
+    if (v === 'month' && !sh.mday) sh.mday = dt ? String(dt.getDate()) : '1';
+  }
+}
+
+function saveSheet() {
+  const sh = S.sheet;
+  if (!sheetValid(sh)) return;
+  let repeat = null;
+  if (sh.list === 'todo' && sh.rtype !== 'none') {
+    repeat = { type: sh.rtype, every: Number(sh.every) || 1 };
+    if (sh.rtype === 'week') repeat.days = sh.days.slice().sort((a, b) => a - b);
+    if (sh.rtype === 'month') repeat.day = sh.mday === 'end' ? 'end' : (Number(sh.mday) || 1);
+  }
+  const fields = { name: sh.name.trim(), due: sh.due, cat: sh.cat, list: sh.list, repeat };
+  let it;
+  if (sh.id) { it = S.items.find((i) => i.id === sh.id); Object.assign(it, fields); }
+  else { it = Object.assign({ id: newId(), done: false }, fields); S.items.push(it); }
+  S.sheet = null;
+  render();
+  if (it.list !== S.tab) showToast('「' + listOf(it.list).label + '」へ移動しました');
+  persist(() => call('upsertItems', [it]));
+}
+
+function deleteSheetItem() {
+  const id = S.sheet.id;
+  S.items = S.items.filter((i) => i.id !== id);
+  S.sheet = null;
+  render();
+  showToast('削除しました');
+  persist(() => call('deleteItem', id));
+}
+
+function saveCats(changedItems) {
+  const list = S.tab;
+  const names = S.cats[list].slice();
+  persist(() => call('saveCategories', list, names).then(() => changedItems && changedItems.length ? call('upsertItems', changedItems) : null));
+}
+function moveCat(i, d) {
+  const arr = S.cats[S.tab]; const j = i + d;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  render(); saveCats();
+}
+function delCat(i) {
+  const arr = S.cats[S.tab]; const name = arr[i];
+  if (!confirm('カテゴリ「' + name + '」を削除しますか？\n（このカテゴリの項目は「未分類」に移ります）')) return;
+  arr.splice(i, 1);
+  const changed = S.items.filter((it) => it.list === S.tab && it.cat === name);
+  changed.forEach((it) => { it.cat = ''; });
+  render(); saveCats(changed);
+}
+function renameCat(i, v) {
+  const arr = S.cats[S.tab]; const old = arr[i]; const name = v.trim();
+  if (name === old) return;
+  if (!name || name === '未分類' || arr.includes(name)) { showToast('その名前は使えません（空欄・重複・「未分類」）'); render(); return; }
+  arr[i] = name;
+  const changed = S.items.filter((it) => it.list === S.tab && it.cat === old);
+  changed.forEach((it) => { it.cat = name; });
+  render(); saveCats(changed);
+}
+function addCat() {
+  const arr = S.cats[S.tab]; const name = S.newCat.trim();
+  if (!name) return;
+  if (name === '未分類' || arr.includes(name)) { showToast('同じ名前のカテゴリがあります'); return; }
+  arr.push(name); S.newCat = '';
+  render(); saveCats();
+}
+
+/* ---------- イベント ---------- */
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === 'tab') { S.tab = b.dataset.k; S.screen = 'list'; render(); }
+  else if (a === 'view') { S.view[S.tab] = b.dataset.v; render(); }
+  else if (a === 'cats') { S.screen = 'cats'; render(); }
+  else if (a === 'back') { S.screen = 'list'; render(); }
+  else if (a === 'toggle') toggleItem(b.dataset.id);
+  else if (a === 'open') openEdit(b.dataset.id);
+  else if (a === 'doneToggle') { S.showDone[S.tab] = !S.showDone[S.tab]; render(); }
+  else if (a === 'add') { S.sheet = { id: null, name: '', due: '', cat: '', list: S.tab, rtype: 'none', every: '1', days: [], mday: '' }; render(); const n = app.querySelector('[data-f="name"]'); if (n) n.focus(); }
+  else if (a === 'close') { S.sheet = null; render(); }
+  else if (a === 'save') saveSheet();
+  else if (a === 'del') { if (confirm('「' + S.sheet.name + '」を削除しますか？')) deleteSheetItem(); }
+  else if (a === 'day') { const d = Number(b.dataset.d); const days = S.sheet.days; S.sheet.days = days.includes(d) ? days.filter((x) => x !== d) : days.concat([d]); render(); }
+  else if (a === 'catUp') moveCat(Number(b.dataset.i), -1);
+  else if (a === 'catDown') moveCat(Number(b.dataset.i), 1);
+  else if (a === 'catDel') delCat(Number(b.dataset.i));
+  else if (a === 'addCat') addCat();
+  else if (a === 'retry') { S.status = 'loading'; render(); load(); }
+  else if (a === 'openSetup') toSetup('');
+  else if (a === 'setupSave') saveSetup();
+  else if (a === 'setupCancel') { S.status = 'loading'; S.screen = 'list'; render(); load(); }
+});
+
+app.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.f === 'name' && S.sheet) {
+    S.sheet.name = t.value;
+    const btn = document.getElementById('saveBtn');
+    if (btn) btn.disabled = !sheetValid(S.sheet);
+  }
+  if (t.dataset.f2 === 'newcat') S.newCat = t.value;
+});
+
+app.addEventListener('change', (e) => {
+  const t = e.target;
+  const f = t.dataset.f;
+  if (f && f !== 'name' && S.sheet) { setSheet(f, t.value); render(); }
+  if (t.dataset.rename != null) renameCat(Number(t.dataset.rename), t.value);
+});
+
+app.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const t = e.target;
+  if (t.dataset.f === 'name') { e.preventDefault(); saveSheet(); }
+  if (t.dataset.f2 === 'newcat') { e.preventDefault(); addCat(); }
+  if (t.dataset.rename != null) { e.preventDefault(); t.blur(); }
+  if (t.id === 'cfgKey') { e.preventDefault(); saveSetup(); }
+});
+
+/* 左右スワイプ：カテゴリ別 ⇔ カテゴリ横断（やること・やりたいことのみ） */
+let sx = null, sy = 0;
+app.addEventListener('pointerdown', (e) => {
+  sx = (S.screen === 'list' && !S.sheet && e.target.closest('.content')) ? e.clientX : null;
+  sy = e.clientY;
+});
+app.addEventListener('pointerup', (e) => {
+  if (sx == null) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  sx = null;
+  if (S.tab === 'shop' || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const v = dx < 0 ? 'due' : 'cat';
+  if (S.view[S.tab] !== v) { S.view[S.tab] = v; render(); }
+});
+app.addEventListener('pointercancel', () => { sx = null; });
+
+/* しばらく閉じていたアプリを開き直したときは、最新のデータを読み込む */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.status === 'ready' && !S.sheet && Date.now() - lastLoad > 10 * 60 * 1000) load();
+});
+
+/* アプリとしてインストールできるようにする */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.error(e));
+
+load();
+</script>
+</body>
+</html>
