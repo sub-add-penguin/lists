@@ -10,8 +10,8 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#17191C;color:#E8EAED;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
-button,input,select{font:inherit;color:inherit}
-input,select{color-scheme:dark}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{color-scheme:dark}
 button{cursor:pointer}
 button:disabled{opacity:.35;cursor:default}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
@@ -57,6 +57,12 @@ nav .bar{position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0
 .sheet h2{margin:0;font-size:18px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B4B9BF}
 .f input,.f select,.newcat input{width:100%;height:48px;padding:0 12px;border:1px solid #3A4048;border-radius:12px;background:#17191C;font-size:16px}
+.f textarea{width:100%;min-height:96px;padding:10px 12px;border:1px solid #3A4048;border-radius:12px;background:#17191C;font-size:16px;line-height:1.5;resize:vertical}
+.links{display:flex;flex-direction:column;gap:6px}
+.links:empty{display:none}
+.links a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #3A4048;border-radius:12px;background:#1A1C20;color:#8AB4F8;font-size:14px;text-decoration:none;overflow:hidden}
+.links a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk{display:inline-flex;align-items:center;color:#B4B9BF}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .days button{height:44px;border-radius:10px;font-size:14px;font-weight:700;background:#17191C;color:#C4C8CD;border:1px solid #3A4048}
@@ -86,7 +92,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B4B9BF}
 <div id="app"><p class="center">読み込み中…</p></div>
 <div id="toast" role="status" hidden></div>
 <script>
-/* リスト管理アプリ v2.0（画面側：GitHub Pages 版） */
+/* リスト管理アプリ v2.1（画面側：GitHub Pages 版） */
 const LISTS = [
   { key: 'want', label: 'やりたいこと', color: '#F2B05E' },
   { key: 'todo', label: 'やること', color: '#6EA8FE' },
@@ -107,6 +113,8 @@ const IC = {
   trash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   rep: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
+  memo: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>',
+  link: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
 };
 
@@ -121,6 +129,12 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const catOf = (it) => (S.cats[it.list] || []).includes(it.cat) ? it.cat : '未分類';
 const dueKey = (i) => i.due || '9999-99-99';
 const byDue = (a, b) => dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0;
+const URL_RE = /https?:\/\/[^\s<>"'）」]+/g;
+const urlsIn = (t) => (String(t || '').match(URL_RE) || []).filter((u, i, a) => a.indexOf(u) === i);
+const textWithoutUrls = (t) => String(t || '').replace(URL_RE, '').trim();
+function linksHTML(memo) {
+  return urlsIn(memo).map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + IC.link + '<span>' + esc(u.replace(/^https?:\/\//, '')) + '</span></a>').join('');
+}
 const opt = (v, label, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(label) + '</option>';
 
 function shortDate(dt) {
@@ -205,7 +219,7 @@ let lastLoad = 0;
 function load() {
   if (!getCfg()) { toSetup(''); return; }
   call('getAll').then((d) => {
-    S.items = d.items; S.cats = d.cats; S.status = 'ready'; lastLoad = Date.now(); render();
+    S.items = d.items.map((i) => Object.assign({ memo: '' }, i)); S.cats = d.cats; S.status = 'ready'; lastLoad = Date.now(); render();
   }).catch((e) => {
     console.error(e);
     if (e.code === 'unauthorized') { toSetup('合言葉が正しくありません。確認して入力し直してください。'); return; }
@@ -243,6 +257,8 @@ function itemHTML(it, showCat) {
   else if (showCat) meta.push('<span>期限なし</span>');
   if (it.repeat && !it.done) meta.push('<span class="rep">' + IC.rep + esc(repeatLabel(it.repeat, it.due)) + '</span>');
   if (showCat) meta.push('<span class="chip">' + esc(catOf(it)) + '</span>');
+  if (textWithoutUrls(it.memo)) meta.push('<span class="mk" aria-label="メモあり">' + IC.memo + '</span>');
+  if (urlsIn(it.memo).length) meta.push('<span class="mk" aria-label="リンクあり">' + IC.link + '</span>');
   const box = it.done ? '<span class="box" style="background:' + c + ';border-color:' + c + '">' + IC.check + '</span>' : '<span class="box"></span>';
   return '<div class="item' + (it.done ? ' done' : '') + '">' +
     '<button class="chk" data-act="toggle" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + (it.done ? 'を未完了に戻す' : 'を完了にする') + '">' + box + '</button>' +
@@ -328,7 +344,9 @@ function sheetHTML() {
     '<label class="f">名前<input type="text" data-f="name" value="' + esc(sh.name) + '" placeholder="例：牛乳を買う" enterkeyhint="done"></label>' +
     '<div class="grid2"><label class="f">期限（任意）<input type="date" data-f="due" value="' + esc(sh.due) + '"></label>' +
     '<label class="f">カテゴリ<select data-f="cat">' + opt('', '未分類', sh.cat) + S.cats[sh.list].map((x) => opt(x, x, sh.cat)).join('') + '</select></label></div>' +
-    '<label class="f">リスト（変えると別のリストへ移動）<select data-f="list">' + LISTS.map((l) => opt(l.key, l.label, sh.list)).join('') + '</select></label>';
+    '<label class="f">リスト（変えると別のリストへ移動）<select data-f="list">' + LISTS.map((l) => opt(l.key, l.label, sh.list)).join('') + '</select></label>' +
+    '<label class="f">メモ（URLを書くとリンクになります）<textarea data-f="memo" rows="4" placeholder="例：商品ページのURL、やりたいことの詳細など">' + esc(sh.memo) + '</textarea></label>' +
+    '<div class="links" id="memoLinks">' + linksHTML(sh.memo) + '</div>';
   if (sh.list === 'todo') {
     h += '<div style="display:flex;flex-direction:column;gap:10px"><div class="grid2">' +
       '<label class="f">繰り返し<select data-f="rtype">' + opt('none', 'なし', sh.rtype) + opt('week', '毎週', sh.rtype) + opt('month', '毎月', sh.rtype) + opt('year', '毎年', sh.rtype) + '</select></label>';
@@ -398,7 +416,8 @@ function openEdit(id) {
   if (!it) return;
   const r = it.repeat;
   S.sheet = { id: it.id, name: it.name, due: it.due || '', cat: (S.cats[it.list] || []).includes(it.cat) ? it.cat : '', list: it.list,
-    rtype: r ? r.type : 'none', every: r && r.every ? String(r.every) : '1', days: r && r.days ? r.days.slice() : [], mday: r && r.day != null ? String(r.day) : '' };
+    rtype: r ? r.type : 'none', every: r && r.every ? String(r.every) : '1', days: r && r.days ? r.days.slice() : [], mday: r && r.day != null ? String(r.day) : '',
+    memo: it.memo || '' };
   render();
 }
 
@@ -424,7 +443,7 @@ function saveSheet() {
     if (sh.rtype === 'week') repeat.days = sh.days.slice().sort((a, b) => a - b);
     if (sh.rtype === 'month') repeat.day = sh.mday === 'end' ? 'end' : (Number(sh.mday) || 1);
   }
-  const fields = { name: sh.name.trim(), due: sh.due, cat: sh.cat, list: sh.list, repeat };
+  const fields = { name: sh.name.trim(), due: sh.due, cat: sh.cat, list: sh.list, repeat, memo: sh.memo.trim() };
   let it;
   if (sh.id) { it = S.items.find((i) => i.id === sh.id); Object.assign(it, fields); }
   else { it = Object.assign({ id: newId(), done: false }, fields); S.items.push(it); }
@@ -491,7 +510,7 @@ app.addEventListener('click', (e) => {
   else if (a === 'toggle') toggleItem(b.dataset.id);
   else if (a === 'open') openEdit(b.dataset.id);
   else if (a === 'doneToggle') { S.showDone[S.tab] = !S.showDone[S.tab]; render(); }
-  else if (a === 'add') { S.sheet = { id: null, name: '', due: '', cat: '', list: S.tab, rtype: 'none', every: '1', days: [], mday: '' }; render(); const n = app.querySelector('[data-f="name"]'); if (n) n.focus(); }
+  else if (a === 'add') { S.sheet = { id: null, name: '', due: '', cat: '', list: S.tab, rtype: 'none', every: '1', days: [], mday: '', memo: '' }; render(); const n = app.querySelector('[data-f="name"]'); if (n) n.focus(); }
   else if (a === 'close') { S.sheet = null; render(); }
   else if (a === 'save') saveSheet();
   else if (a === 'del') { if (confirm('「' + S.sheet.name + '」を削除しますか？')) deleteSheetItem(); }
@@ -513,13 +532,18 @@ app.addEventListener('input', (e) => {
     const btn = document.getElementById('saveBtn');
     if (btn) btn.disabled = !sheetValid(S.sheet);
   }
+  if (t.dataset.f === 'memo' && S.sheet) {
+    S.sheet.memo = t.value;
+    const box = document.getElementById('memoLinks');
+    if (box) box.innerHTML = linksHTML(t.value);
+  }
   if (t.dataset.f2 === 'newcat') S.newCat = t.value;
 });
 
 app.addEventListener('change', (e) => {
   const t = e.target;
   const f = t.dataset.f;
-  if (f && f !== 'name' && S.sheet) { setSheet(f, t.value); render(); }
+  if (f && f !== 'name' && f !== 'memo' && S.sheet) { setSheet(f, t.value); render(); }
   if (t.dataset.rename != null) renameCat(Number(t.dataset.rename), t.value);
 });
 
